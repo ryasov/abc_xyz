@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="ru"> 
+<head> 
+    <meta charset="UTF-8" /> 
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /> 
+    <title>ABC-XYZ Анализатор | Инструменты от Антона Рясова</title> 
+    <meta name="description" content="Интерактивный ABC-XYZ анализатор для вашего бизнеса. Введите данные по SKU и получите мгновенный расчет, диаграмму Парето и матрицу рекомендаций."> 
+    <meta name="author" content="Антон Рясов"> 
+    <meta name="theme-color" content="#030305" />
+
+    <!-- Иконки -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+<!-- Шрифты -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&display=swap" rel="stylesheet" />
+
+<!-- Библиотеки -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/gh/studio-freight/lenis@1.0.42/bundled/lenis.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+
+<style>
+    :root {
+        --bg-color: #030305;
+        --primary-accent: #8A2BE2; --secondary-accent: #00F2FE; --tertiary-accent: #FF00A8;
+        --accent-orange: #FF7700; --accent-orange-rgb: 255, 119, 0;
+        --glass-bg: rgba(18, 18, 28, 0.5); --border-color: rgba(255, 255, 255, 0.08);
+        --text-primary: #ECECF1; --text-secondary: #A0AEC0;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { background: linear-gradient(180deg, #050508 0%, #07070c 45%, #040407 100%); background-attachment: fixed; background-color: var(--bg-color); }
+    body { font-family: 'Inter', sans-serif; color: var(--text-primary); background-color: transparent; line-height: 1.6; }
+    
+    .background-effects { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+    .aurora-background { position: absolute; inset: -5%; background: radial-gradient(circle at 22% 26%, rgba(138, 43, 226, 0.5) 0%, transparent 60%), radial-gradient(circle at 74% 35%, rgba(0, 242, 254, 0.6) 0%, transparent 60%), radial-gradient(circle at 56% 82%, rgba(255, 0, 168, 0.5) 0%, transparent 60%); filter: blur(80px); animation: aurora-move 22s infinite alternate; }
+    @keyframes aurora-move { to { transform: scale(1.1) translateY(-2%); } }
+
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 40px; }
+    .section { padding: 120px 0; }
+    .section-header { text-align: center; margin-bottom: 80px; }
+    .tagline { color: var(--primary-accent); font-weight: 600; margin-bottom: 15px; display: block; }
+    .section-title { font-size: clamp(2.5rem, 6vw, 4.5rem); font-weight: 800; line-height: 1.1; color: var(--text-primary); }
+    .highlight { background: linear-gradient(90deg, var(--primary-accent), var(--tertiary-accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .button { display: inline-flex; align-items: center; gap: 10px; padding: 16px 28px; background: transparent; border: 1px solid var(--border-color); border-radius: 50px; color: var(--text-primary); text-decoration: none; font-weight: 600; position: relative; overflow: hidden; backdrop-filter: blur(10px); z-index: 1; }
+    a:hover { filter: brightness(1.08); }
+
+    .glow-on-hover-orange { transition: color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease; }
+    .glow-on-hover-orange::before { content: ''; position: absolute; top: 50%; left: 50%; width: 200%; padding-top: 200%; border-radius: 50%; background: radial-gradient(circle, rgba(var(--accent-orange-rgb), 0.3) 0%, rgba(var(--accent-orange-rgb), 0) 70%); transform: translate(-50%, -50%) scale(0); opacity: 0; transition: transform 0.6s ease, opacity 0.6s ease; z-index: -1; }
+    .glow-on-hover-orange:hover { border-color: var(--accent-orange); color: white; box-shadow: 0 0 15px rgba(var(--accent-orange-rgb), 0.5), 0 0 30px rgba(var(--accent-orange-rgb), 0.2); transform: translateY(-2px); }
+    .glow-on-hover-orange:hover::before { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+
+    .navbar { position: fixed; top: 0; left: 0; width: 100%; padding: 30px 0; z-index: 1000; transition: transform 0.5s ease, background 0.3s ease; background: linear-gradient(to bottom, rgba(3,3,5,0.65), rgba(3,3,5,0)); backdrop-filter: saturate(120%) blur(6px); }
+    .navbar .container { display: flex; justify-content: space-between; align-items: center; max-width: 1300px; }
+    .nav-logo { font-size: 1.8rem; font-weight: 800; color: var(--text-primary); text-decoration: none; }
+    .nav-links { display: flex; gap: 10px; list-style: none; }
+    .nav-links a { color: var(--text-secondary); text-decoration: none; font-weight: 500; padding: 8px 16px; border: 1px solid transparent; border-radius: 50px; }
+
+    .hero-section { min-height: 80vh; display: flex; align-items: center; text-align: center; }
+    .hero-content .section-title { font-size: clamp(3rem, 10vw, 6.5rem); }
+    .hero-content .hero-subtitle { font-size: clamp(1.1rem, 3vw, 1.4rem); color: var(--text-secondary); max-width: 800px; margin: 30px auto 0; }
+
+    /* === Анализатор === */
+    .analyzer-layout { display: grid; grid-template-columns: 1fr 1.5fr; gap: 40px; }
+    .data-input-section { padding: 30px; border: 1px solid var(--border-color); border-radius: 16px; background: rgba(10, 10, 15, 0.4); }
+    .sku-table { width: 100%; border-collapse: collapse; }
+    .sku-table th, .sku-table td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border-color); }
+    .sku-table th { color: var(--text-secondary); font-size: 0.9rem; }
+    .sku-table input { width: 100%; background: transparent; border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px; padding: 8px; font-size: 1rem; }
+    .sku-table input:focus { border-color: var(--primary-accent); outline: none; }
+    .remove-sku-btn { background: none; border: none; color: #ff4d4d; cursor: pointer; font-size: 1.2rem; }
+    .table-actions { margin-top: 20px; }
+    
+    .results-section { position: sticky; top: 120px; align-self: start; }
+    .calc-tabs { display: flex; justify-content: center; gap: 15px; margin-bottom: 40px; flex-wrap: wrap; }
+    .calc-tab-btn { padding: 10px 24px; background: transparent; border: 1px solid var(--border-color); color: var(--text-secondary); font-weight: 500; border-radius: 50px; cursor: pointer; transition: all 0.25s ease; }
+    .calc-tab-btn:hover { color: var(--text-primary); border-color: var(--primary-accent); background-color: rgba(138,43,226,0.1); }
+    .calc-tab-btn.active { color: var(--text-primary); background-color: var(--primary-accent); border-color: var(--primary-accent); box-shadow: 0 0 15px rgba(138,43,226,0.5); }
+    .calc-content { display: none; } .calc-content.active { display: block; }
+
+    .chart-container { margin-bottom: 30px; }
+    #abc-xyz-matrix { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .matrix-cell { border: 1px solid var(--border-color); border-radius: 12px; min-height: 100px; padding: 15px; position: relative; }
+    .matrix-cell h4 { font-size: 1.1rem; margin-bottom: 10px; }
+    .matrix-cell .sku-badge { display: inline-block; background: var(--glass-bg); padding: 4px 10px; border-radius: 20px; font-size: 0.85rem; margin: 3px; }
+    .matrix-cell .tooltip { position: absolute; bottom: 105%; left: 50%; transform: translateX(-50%); background: #1a1a2e; padding: 10px; border-radius: 8px; font-size: 0.9rem; width: 200px; text-align: center; opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; pointer-events: none; }
+    .matrix-cell:hover .tooltip { opacity: 1; visibility: visible; }
+    .matrix-cell[data-cell="AX"], .matrix-cell[data-cell="AY"], .matrix-cell[data-cell="BX"] { background: rgba(0, 255, 127, 0.1); border-color: rgba(0, 255, 127, 0.5); }
+    .matrix-cell[data-cell="AZ"], .matrix-cell[data-cell="BY"], .matrix-cell[data-cell="CX"] { background: rgba(255, 255, 0, 0.1); border-color: rgba(255, 255, 0, 0.5); }
+    .matrix-cell[data-cell="BZ"], .matrix-cell[data-cell="CY"], .matrix-cell[data-cell="CZ"] { background: rgba(255, 77, 77, 0.1); border-color: rgba(255, 77, 77, 0.5); }
+
+    .promo-section { padding: 100px 0; border-top: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color); text-align: center; }
+    .promo-card { max-width: 700px; margin: 0 auto; }
+    .promo-card .icon { font-size: 3rem; margin-bottom: 20px; background: linear-gradient(90deg, var(--primary-accent), var(--secondary-accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .promo-card h2 { font-size: 2.5rem; margin-bottom: 20px; }
+    .promo-card p { color: var(--text-secondary); margin-bottom: 30px; }
+
+    @media (max-width: 1100px) {
+        .analyzer-layout { grid-template-columns: 1fr; }
+        .results-section { position: static; margin-top: 40px; }
+    }
+    @media (max-width: 768px) {
+        .container { padding: 0 20px; }
+        .section { padding: 100px 0; }
+        .sku-table { display: block; overflow-x: auto; }
+    }
+</style>
+</head> 
+<body>
+<!-- Фон -->
+<div class="background-effects" aria-hidden="true">
+    <div class="aurora-background"></div>
+</div>
+
+<!-- Навигация -->
+<header class="navbar" role="navigation">
+    <div class="container">
+        <a href="#" class="nav-logo">AR.</a>
+        <nav class="nav-links">
+            <a href="https://ryasov777.github.io/portfolio2/" target="_blank" rel="noopener" class="button glow-on-hover-orange" style="padding: 8px 16px;">Портфолио</a>
+            <a href="https://ryasov777.github.io/services/" target="_blank" rel="noopener" class="button glow-on-hover-orange" style="padding: 8px 16px;">Услуги</a>
+        </nav>
+    </div>
+</header>
+
+<!-- Контент -->
+<div id="smooth-wrapper">
+    <div id="smooth-content">
+        <main>
+            <!-- ГЛАВНЫЙ ЭКРАН -->
+            <section class="hero-section">
+                <div class="container">
+                    <div class="hero-content">
+                        <span class="tagline">Интерактивный инструмент</span>
+                        <h1 class="section-title">Превратите Данные<br>в <span class="highlight">Решения</span></h1>
+                        <p class="hero-subtitle">Введите данные о ваших товарах, чтобы мгновенно провести ABC/XYZ-анализ, увидеть узкие места и найти точки роста вашей ассортиментной матрицы.</p>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- АНАЛИЗАТОР -->
+            <section id="analyzer-app" class="section" style="padding-top: 0;">
+                <div class="container">
+                    <div class="analyzer-layout">
+                        <div class="data-input-section">
+                            <h3 style="font-size: 1.5rem; margin-bottom: 20px;">1. Введите данные по товарам (SKU)</h3>
+                            <table class="sku-table">
+                                <thead>
+                                    <tr>
+                                        <th>Название SKU</th>
+                                        <th>Выручка (₽)</th>
+                                        <th>Продажи по периодам</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="sku-table-body">
+                                    <!-- Пример строки, остальные будут добавляться JS -->
+                                    <tr>
+                                        <td><input type="text" class="sku-name" value="Кофе в зернах"></td>
+                                        <td><input type="number" class="sku-revenue" value="150000"></td>
+                                        <td><input type="text" class="sku-sales" placeholder="10, 12, 11, 13, 10" value="110,120,115,125,118"></td>
+                                        <td><button class="remove-sku-btn"><i class="fa-solid fa-trash"></i></button></td>
+                                    </tr>
+                                    <tr>
+                                        <td><input type="text" class="sku-name" value="Молоко"></td>
+                                        <td><input type="number" class="sku-revenue" value="85000"></td>
+                                        <td><input type="text" class="sku-sales" placeholder="10, 12, 11, 13, 10" value="90,95,88,92,93"></td>
+                                        <td><button class="remove-sku-btn"><i class="fa-solid fa-trash"></i></button></td>
+                                    </tr>
+                                    <tr>
+                                        <td><input type="text" class="sku-name" value="Сироп 'Карамель'"></td>
+                                        <td><input type="number" class="sku-revenue" value="45000"></td>
+                                        <td><input type="text" class="sku-sales" placeholder="10, 12, 11, 13, 10" value="50,40,65,30,55"></td>
+                                        <td><button class="remove-sku-btn"><i class="fa-solid fa-trash"></i></button></td>
+                                    </tr>
+                                     <tr>
+                                        <td><input type="text" class="sku-name" value="Круассан"></td>
+                                        <td><input type="number" class="sku-revenue" value="25000"></td>
+                                        <td><input type="text" class="sku-sales" placeholder="10, 12, 11, 13, 10" value="30,25,35,28,31"></td>
+                                        <td><button class="remove-sku-btn"><i class="fa-solid fa-trash"></i></button></td>
+                                    </tr>
+                                    <tr>
+                                        <td><input type="text" class="sku-name" value="Спец. чай 'Матча'"></td>
+                                        <td><input type="number" class="sku-revenue" value="5000"></td>
+                                        <td><input type="text" class="sku-sales" placeholder="10, 12, 11, 13, 10" value="5,2,8,1,4"></td>
+                                        <td><button class="remove-sku-btn"><i class="fa-solid fa-trash"></i></button></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <div class="table-actions">
+                                <button id="add-sku-btn" class="button glow-on-hover-orange"><i class="fa-solid fa-plus"></i> Добавить SKU</button>
+                            </div>
+                        </div>
+                        <div class="results-section">
+                            <h3 style="font-size: 1.5rem; margin-bottom: 20px; text-align: center;">2. Анализ и Визуализация</h3>
+                            <div class="calc-tabs">
+                                <button class="calc-tab-btn active" data-tab="abc-xyz-analysis">ABC-XYZ Матрица</button>
+                                <button class="calc-tab-btn" data-tab="abc-analysis">ABC-Анализ</button>
+                            </div>
+
+                            <div id="abc-analysis" class="calc-content">
+                                <div class="chart-container"><canvas id="abc-pie-chart"></canvas></div>
+                                <div class="chart-container"><canvas id="abc-pareto-chart"></canvas></div>
+                            </div>
+                            
+                            <div id="abc-xyz-analysis" class="calc-content active">
+                                <div id="abc-xyz-matrix">
+                                    <div class="matrix-cell" data-cell="AX"><h4>AX</h4><div class="tooltip">Лидеры: высокая отдача и стабильный спрос. Нуждаются в постоянном контроле наличия.</div></div>
+                                    <div class="matrix-cell" data-cell="AY"><h4>AY</h4><div class="tooltip">Потенциал роста: высокая отдача, но спрос колеблется. Требуют анализа причин нестабильности.</div></div>
+                                    <div class="matrix-cell" data-cell="AZ"><h4>AZ</h4><div class="tooltip">"Золотые самородки": высокая отдача, но редкий спрос. Продвигать по запросу, не держать большой сток.</div></div>
+                                    <div class="matrix-cell" data-cell="BX"><h4>BX</h4><div class="tooltip">Стабильные середнячки: средняя отдача, стабильный спрос. Можно автоматизировать управление.</div></div>
+                                    <div class="matrix-cell" data-cell="BY"><h4>BY</h4><div class="tooltip">Неопределенность: средняя отдача и нестабильный спрос. Требуют внимания и анализа.</div></div>
+                                    <div class="matrix-cell" data-cell="BZ"><h4>BZ</h4><div class="tooltip">Проблемные: средняя отдача и редкий спрос. Кандидаты на сокращение или специальное продвижение.</div></div>
+                                    <div class="matrix-cell" data-cell="CX"><h4>CX</h4><div class="tooltip">Балласт: низкая отдача, но стабильный спрос. Упрощать, сокращать издержки.</div></div>
+                                    <div class="matrix-cell" data-cell="CY"><h4>CY</h4><div class="tooltip">Кандидаты на вывод: низкая отдача и нестабильный спрос.</div></div>
+                                    <div class="matrix-cell" data-cell="CZ"><h4>CZ</h4><div class="tooltip">"Мертвый груз": низкая отдача и редкий спрос. Срочно выводить из ассортимента.</div></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Почему это важно -->
+            <section class="section">
+                <div class="container">
+                    <div class="section-header">
+                        <span class="tagline">Экспертиза</span>
+                        <h2 class="section-title">Как использовать этот анализ?</h2>
+                    </div>
+                    <div class="importance-grid" style="grid-template-columns: 1fr;">
+                        <div class="importance-card">
+                            <div class="icon"><i class="fa-solid fa-lightbulb"></i></div>
+                            <h3>Принятие решений на основе данных</h3>
+                            <p>ABC-XYZ анализ — это мощный инструмент, который делит весь ваш ассортимент на 9 понятных групп. Он помогает перестать управлять "вслепую" и начать принимать взвешенные решения: какие товары требуют больше внимания и инвестиций (AX, AY), какие можно поставить на автопилот (BX), а от каких, возможно, стоит избавиться, чтобы освободить ресурсы (CZ, CY).</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Промо-блоки -->
+            <section class="promo-section">
+                <div class="container">
+                    <div class="promo-card">
+                        <div class="icon"><i class="fa-solid fa-layer-group"></i></div>
+                        <h2>Посмотрите мои работы</h2>
+                        <p>Цифры важны, но результат лучше всего виден в реальных проектах. Ознакомьтесь с моими кейсами, чтобы увидеть, как data-driven подход решает бизнес-задачи.</p>
+                        <a href="https://ryasov777.github.io/portfolio2/" target="_blank" rel="noopener" class="button glow-on-hover-orange">Перейти в портфолио</a>
+                    </div>
+                </div>
+            </section>
+            <section class="promo-section" style="background: rgba(255,255,255,0.01);">
+                <div class="container">
+                    <div class="promo-card">
+                        <div class="icon"><i class="fa-solid fa-list-check"></i></div>
+                        <h2>Нужна помощь в разработке стратегии?</h2>
+                        <p>От разовых консультаций и аудитов до комплексной разработки бренд-платформы. Найдите услугу, которая нужна вам прямо сейчас.</p>
+                        <a href="https://ryasov777.github.io/services/" target="_blank" rel="noopener" class="button glow-on-hover-orange">Смотреть услуги и цены</a>
+                    </div>
+                </div>
+            </section>
+            <section class="promo-section">
+                <div class="container">
+                    <div class="promo-card">
+                        <div class="icon"><i class="fa-brands fa-telegram"></i></div>
+                        <h2>Больше инсайтов в The Marketing Suite</h2>
+                        <p>Подписывайтесь на мой авторский канал, где я делюсь практическими гайдами, шаблонами и разбираю реальные кейсы по брендингу и позиционированию.</p>
+                        <a href="https://t.me/tms_ryasov" target="_blank" rel="noopener" class="button glow-on-hover-orange">Подписаться</a>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+        <footer class="footer" style="padding: 60px 0; border-top: 1px solid var(--border-color);">
+            <div class="container" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;">
+                <div class="footer-logo">Антон Рясов © 2024</div>
+                <div class="footer-links" style="display: flex; gap: 30px;">
+                    <a href="mailto:anton.ryasov@outlook.com">Email</a>
+                    <a href="https://t.me/ryasov" target="_blank" rel="noopener">Telegram</a>
+                </div>
+            </div>
+        </footer>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    let lenis = null;
+    if (window.Lenis) {
+        lenis = new Lenis({ lerp: 0.1, smoothWheel: true });
+        if (window.gsap) gsap.ticker.add((time) => lenis.raf(time * 1000));
+    }
+    
+    initInteractiveElements();
+    initAnimations();
+    initNavbar();
+});
+
+function initInteractiveElements() {
+    initAnalyzer();
+    initCalculatorTabs();
+}
+
+function initAnimations() {
+    if (!window.gsap || !window.ScrollTrigger) return;
+    gsap.registerPlugin(ScrollTrigger);
+    
+    gsap.from('#smooth-wrapper', { opacity: 0, duration: 1.2, ease: 'power3.out' });
+    
+    gsap.utils.toArray('.section-header, .principle-card, .analyzer-layout, .importance-card, .promo-card').forEach(el => {
+        gsap.from(el, {
+            opacity: 0, y: 50, duration: 1, ease: 'power3.out',
+            scrollTrigger: { trigger: el, start: 'top 85%', toggleActions: 'play none none none' }
+        });
+    });
+}
+
+function initNavbar() {
+    const navbar = document.querySelector('.navbar');
+    if (!navbar) return;
+    let lastScrollY = window.scrollY;
+    window.addEventListener('scroll', () => {
+        if (window.scrollY > 100 && window.scrollY > lastScrollY) navbar.classList.add('hidden');
+        else navbar.classList.remove('hidden');
+        lastScrollY = window.scrollY;
+    }, { passive: true });
+}
+
+function initCalculatorTabs() {
+    const tabContainer = document.querySelector('.calc-tabs');
+    if (!tabContainer) return;
+    tabContainer.addEventListener('click', (e) => {
+        if (!e.target.matches('.calc-tab-btn')) return;
+        
+        tabContainer.querySelector('.active').classList.remove('active');
+        e.target.classList.add('active');
+        
+        const activeContent = document.querySelector('.calc-content.active');
+        const newContent = document.getElementById(e.target.dataset.tab);
+        
+        gsap.timeline()
+            .to(activeContent, { opacity: 0, duration: 0.2, onComplete: () => activeContent.classList.remove('active') })
+            .call(() => newContent.classList.add('active'))
+            .fromTo(newContent, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.3 });
+    });
+}
+
+function initAnalyzer() {
+    const tableBody = document.getElementById('sku-table-body');
+    const addSkuBtn = document.getElementById('add-sku-btn');
+    let pieChart, paretoChart;
+
+    const createNewRow = () => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td><input type="text" class="sku-name" placeholder="Название товара"></td>
+            <td><input type="number" class="sku-revenue" value="0"></td>
+            <td><input type="text" class="sku-sales" placeholder="Продажи через запятую"></td>
+            <td><button class="remove-sku-btn"><i class="fa-solid fa-trash"></i></button></td>
+        `;
+        tableBody.appendChild(row);
+        addEventListenersToRow(row);
+        return row;
+    };
+    
+    const addEventListenersToRow = (row) => {
+        row.querySelectorAll('input').forEach(input => input.addEventListener('input', runAnalysis));
+        row.querySelector('.remove-sku-btn').addEventListener('click', () => {
+            row.remove();
+            runAnalysis();
+        });
+    };
+    
+    addSkuBtn.addEventListener('click', createNewRow);
+    tableBody.querySelectorAll('tr').forEach(addEventListenersToRow);
+    
+    function runAnalysis() {
+        // ... (весь код функции runAnalysis будет здесь)
+        let data = [];
+        tableBody.querySelectorAll('tr').forEach(row => {
+            const name = row.querySelector('.sku-name').value || 'Без имени';
+            const revenue = parseFloat(row.querySelector('.sku-revenue').value) || 0;
+            const salesStr = row.querySelector('.sku-sales').value;
+            const sales = salesStr.split(',').map(s => parseFloat(s.trim())).filter(n => !isNaN(n));
+            data.push({ name, revenue, sales });
+        });
+
+        // ABC-XYZ Analysis
+        data.sort((a, b) => b.revenue - a.revenue);
+        const totalRevenue = data.reduce((sum, item) => sum + item.revenue, 0);
+
+        let cumulativePercentage = 0;
+        data.forEach(item => {
+            const share = totalRevenue > 0 ? (item.revenue / totalRevenue) * 100 : 0;
+            cumulativePercentage += share;
+            if (cumulativePercentage <= 80) item.abc = 'A';
+            else if (cumulativePercentage <= 95) item.abc = 'B';
+            else item.abc = 'C';
+
+            if (item.sales.length > 1) {
+                const mean = item.sales.reduce((a, b) => a + b, 0) / item.sales.length;
+                const stdDev = Math.sqrt(item.sales.map(x => Math.pow(x - mean, 2)).reduce((a, b) => a + b, 0) / item.sales.length);
+                const cv = mean > 0 ? (stdDev / mean) : 0;
+                if (cv <= 0.1) item.xyz = 'X';
+                else if (cv <= 0.25) item.xyz = 'Y';
+                else item.xyz = 'Z';
+            } else {
+                item.xyz = 'Z';
+            }
+        });
+
+        updateMatrix(data);
+        updateCharts(data, totalRevenue);
+    }
+    
+    function updateMatrix(data) {
+        const matrixCells = document.querySelectorAll('.matrix-cell');
+        matrixCells.forEach(cell => {
+            // Очищаем только бейджи, оставляя заголовок и тултип
+            const badges = cell.querySelectorAll('.sku-badge');
+            badges.forEach(b => b.remove());
+        });
+
+        data.forEach(item => {
+            const category = item.abc + item.xyz;
+            const cell = document.querySelector(`.matrix-cell[data-cell="${category}"]`);
+            if (cell) {
+                const badge = document.createElement('span');
+                badge.className = 'sku-badge';
+                badge.textContent = item.name;
+                cell.appendChild(badge);
+            }
+        });
+    }
+
+    function updateCharts(data, totalRevenue) {
+        const abcSummary = data.reduce((acc, item) => {
+            acc[item.abc] = (acc[item.abc] || 0) + item.revenue;
+            return acc;
+        }, { A: 0, B: 0, C: 0 });
+
+        // Pie Chart
+        const pieData = {
+            labels: ['Категория A (80%)', 'Категория B (15%)', 'Категория C (5%)'],
+            datasets: [{
+                data: [abcSummary.A, abcSummary.B, abcSummary.C],
+                backgroundColor: ['rgba(0, 242, 254, 0.7)', 'rgba(138, 43, 226, 0.7)', 'rgba(255, 0, 168, 0.7)'],
+                borderColor: '#030305',
+                borderWidth: 2
+            }]
+        };
+        if (pieChart) {
+            pieChart.data = pieData;
+            pieChart.update();
+        } else {
+            pieChart = new Chart(document.getElementById('abc-pie-chart'), {
+                type: 'doughnut', data: pieData,
+                options: { responsive: true, plugins: { legend: { position: 'top', labels: { color: 'white' } } } }
+            });
+        }
+
+        // Pareto Chart
+        const paretoLabels = data.map(item => item.name);
+        const paretoRevenues = data.map(item => item.revenue);
+        const paretoCumulative = [];
+        let cumulative = 0;
+        data.forEach(item => {
+            cumulative += item.revenue;
+            paretoCumulative.push(totalRevenue > 0 ? (cumulative / totalRevenue) * 100 : 0);
+        });
+
+        const paretoData = {
+            labels: paretoLabels,
+            datasets: [
+                { type: 'bar', label: 'Выручка', data: paretoRevenues, backgroundColor: 'rgba(0, 242, 254, 0.7)' },
+                { type: 'line', label: 'Накопительный %', data: paretoCumulative, borderColor: 'rgba(255, 119, 0, 1)', yAxisID: 'y1' }
+            ]
+        };
+        if (paretoChart) {
+            paretoChart.data = paretoData;
+            paretoChart.update();
+        } else {
+            paretoChart = new Chart(document.getElementById('abc-pareto-chart'), {
+                data: paretoData,
+                options: {
+                    responsive: true,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        x: { ticks: { color: 'white' } },
+                        y: { type: 'linear', display: true, position: 'left', ticks: { color: 'white' } },
+                        y1: { type: 'linear', display: true, position: 'right', grid: { drawOnChartArea: false }, ticks: { color: 'white', callback: value => `${value}%` } }
+                    },
+                    plugins: { legend: { labels: { color: 'white' } } }
+                }
+            });
+        }
+    }
+    
+    runAnalysis(); // Initial run
+}
+
+
+</script>
+</body> 
+</html>
